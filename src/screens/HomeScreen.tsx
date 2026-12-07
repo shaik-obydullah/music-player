@@ -60,14 +60,14 @@ export default function HomeScreen() {
           {loading || (scanning && songs.length === 0) ? (
             <View style={styles.emptyBox}>
               <MusicNoteIcon size={20} color={colors.textMuted} />
-              <Text style={styles.emptyText}>Scanning your Music folder…</Text>
+              <Text style={styles.emptyText}>Scanning your music folder…</Text>
             </View>
           ) : songs.length === 0 ? (
             <View style={styles.emptyBox}>
               <MusicNoteIcon size={20} color={colors.textMuted} />
               <Text style={styles.emptyText}>
-                No audio files found on this device. Add MP3s, then tap
-                Rescan.
+                No audio files found in the selected folder. Choose a folder in
+                the Library tab, then tap Rescan.
               </Text>
             </View>
           ) : (

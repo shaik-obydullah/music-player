@@ -15,6 +15,12 @@ export interface DeviceTrack {
 
 export const MUSIC_FOLDER = '/storage/emulated/0/Music';
 
+export interface AudioFolder {
+  path: string;
+  name: string;
+  count: number;
+}
+
 async function requestStoragePermission(): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
   try {
@@ -33,7 +39,9 @@ async function requestStoragePermission(): Promise<boolean> {
   }
 }
 
-export async function scanDeviceTracks(): Promise<DeviceTrack[]> {
+export async function scanDeviceTracks(
+  folderPath?: string | null,
+): Promise<DeviceTrack[]> {
   const hasPermission = await requestStoragePermission();
   if (!hasPermission) return [];
 
@@ -42,12 +50,56 @@ export async function scanDeviceTracks(): Promise<DeviceTrack[]> {
     if (!audioLibrary) return [];
 
     const tracks: DeviceTrack[] = await audioLibrary.getDeviceTracks(
-      MUSIC_FOLDER,
+      folderPath ?? null,
     );
     return tracks ?? [];
   } catch (e) {
     console.warn('Failed to scan device tracks', e);
     return [];
+  }
+}
+
+/** Lists every folder that currently contains audio, with song counts. */
+export async function getAudioFolders(): Promise<AudioFolder[]> {
+  const hasPermission = await requestStoragePermission();
+  if (!hasPermission) return [];
+
+  try {
+    const audioLibrary = NativeModules.AudioLibrary;
+    if (!audioLibrary?.getAudioFolders) return [];
+
+    const folders: AudioFolder[] = await audioLibrary.getAudioFolders();
+    return folders ?? [];
+  } catch (e) {
+    console.warn('Failed to list audio folders', e);
+    return [];
+  }
+}
+
+/** The persisted folder to scan, or null to scan the whole device. */
+export async function getSelectedFolder(): Promise<string | null> {
+  try {
+    const audioLibrary = NativeModules.AudioLibrary;
+    if (!audioLibrary?.getSelectedFolder) return null;
+
+    const folder: string = await audioLibrary.getSelectedFolder();
+    return folder || null;
+  } catch (e) {
+    console.warn('Failed to read selected folder', e);
+    return null;
+  }
+}
+
+export async function setSelectedFolder(
+  folderPath: string | null,
+): Promise<void> {
+  try {
+    const audioLibrary = NativeModules.AudioLibrary;
+    if (!audioLibrary?.setSelectedFolder) return;
+
+    await audioLibrary.setSelectedFolder(folderPath ?? '');
+  } catch (e) {
+    console.warn('Failed to save selected folder', e);
   }
 }
 

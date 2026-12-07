@@ -1,10 +1,18 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import SongListItem from '../components/SongListItem';
 import MiniPlayer from '../components/MiniPlayer';
+import FolderPickerModal from '../components/FolderPickerModal';
+import { ChevronDownIcon } from '../components/icons';
 import { Song } from '../data/songs';
 import { colors } from '../theme/colors';
 import { usePlayer } from '../player/PlayerContext';
@@ -16,7 +24,20 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export default function LibraryScreen() {
   const navigation = useNavigation<Nav>();
   const { playSong } = usePlayer();
-  const { songs } = useDeviceLibrary();
+  const {
+    songs,
+    scanning,
+    folders,
+    foldersLoading,
+    selectedFolder,
+    selectFolder,
+    refreshFolders,
+  } = useDeviceLibrary();
+  const [pickerVisible, setPickerVisible] = useState(false);
+
+  const currentFolderName = selectedFolder
+    ? selectedFolder.split('/').filter(Boolean).pop() ?? selectedFolder
+    : 'All folders';
 
   const artists = useMemo(() => {
     const map = new Map<string, Song[]>();
@@ -41,6 +62,27 @@ export default function LibraryScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Your Library</Text>
+
+        <View style={styles.folderCard}>
+          <View style={styles.folderInfo}>
+            <Text style={styles.folderLabel}>Scanning folder</Text>
+            <Text style={styles.folderName} numberOfLines={1}>
+              {currentFolderName}
+            </Text>
+            <Text style={styles.folderPath} numberOfLines={1}>
+              {scanning
+                ? 'Scanning…'
+                : selectedFolder ?? 'Every audio file on this device'}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setPickerVisible(true)}
+            style={styles.folderButton}
+            hitSlop={8}>
+            <Text style={styles.folderButtonText}>Change</Text>
+            <ChevronDownIcon size={16} color={colors.primary} />
+          </Pressable>
+        </View>
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
@@ -72,6 +114,18 @@ export default function LibraryScreen() {
         ))}
       </ScrollView>
       <MiniPlayer />
+      <FolderPickerModal
+        visible={pickerVisible}
+        folders={folders}
+        loading={foldersLoading}
+        selectedFolder={selectedFolder}
+        onClose={() => setPickerVisible(false)}
+        onSelect={folder => {
+          setPickerVisible(false);
+          selectFolder(folder);
+        }}
+        onRefresh={refreshFolders}
+      />
     </View>
   );
 }
@@ -94,6 +148,52 @@ const styles = StyleSheet.create({
     marginTop: 16,
     marginBottom: 16,
     paddingHorizontal: 16,
+  },
+  folderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  folderInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  folderLabel: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  folderName: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: 3,
+  },
+  folderPath: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  folderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceAlt,
+  },
+  folderButtonText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '600',
   },
   statsRow: {
     flexDirection: 'row',

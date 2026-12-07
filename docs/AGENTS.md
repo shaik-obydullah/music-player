@@ -55,6 +55,27 @@ cd MusicPlayer && npx tsc --noEmit && npx eslint src --ext .tsx,.ts
 
 ## Completed work
 
+### Feature — scan a specific folder (COMPLETE — needs on-device build/verify)
+- User asked to select one specific folder and scan only that folder. Selector lives on the **Library** tab.
+- Native (`AudioLibraryModule.kt`):
+  - `getDeviceTracks(folderPath)` now applies a `DATA LIKE '<folder>/%'` filter (escaped, `ESCAPE '\'`)
+    when a folder is set, so only that folder + its subfolders are returned. `null`/empty = whole device.
+  - New `getAudioFolders(promise)` aggregates MediaStore audio by directory and also includes parent
+    folders (stopping at the storage volume root), returning `{ path, name, count }` with subtree
+    counts. This lets you select e.g. the top `.../Music` folder to scan all its subfolders.
+  - New `getSelectedFolder` / `setSelectedFolder` persist the choice in SharedPreferences
+    (`music_player_prefs`), so it survives restarts. No new JS dependency needed.
+- JS:
+  - `audioLibrary.ts`: `scanDeviceTracks(folderPath?)`, plus `getAudioFolders`, `getSelectedFolder`,
+    `setSelectedFolder` and the `AudioFolder` type.
+  - `deviceLibrary.tsx`: provider now exposes `folders`, `foldersLoading`, `selectedFolder`,
+    `refreshFolders`, `selectFolder`; loads the saved folder on mount and rescans when it changes.
+  - `src/components/FolderPickerModal.tsx` (new): bottom-sheet list of audio folders with song counts,
+    an "All folders" option, Refresh, and current-selection checkmark.
+  - `LibraryScreen.tsx`: "Scanning folder" card with a Change button opening the modal; stats/artists
+    reflect the filtered songs.
+  - `HomeScreen.tsx`: empty-state text updated to point at the Library folder selector.
+
 ### Refactor — removed online sample songs (all tabs now use real device songs; COMPLETE & verified)
 - User: "some songs not playing like Midnight Drive" → those were the 10 online SoundHelix sample songs
   in `src/data/songs.ts`, which need internet. The tablet is usually offline (`Active default network: none`),
